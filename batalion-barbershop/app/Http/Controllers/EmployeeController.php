@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class EmployeeController extends Controller
+{
+    public function create()
+    {
+        return view('employees.create');
+    }
+
+    // Menampilkan daftar capster
+    public function index()
+    {
+        $employees = User::where('role', 'capster')
+            ->latest()
+            ->get();
+
+        return view('employees.index', compact('employees'));
+    }
+
+    // Membuat akun capster
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+        ]);
+
+        $temporaryPassword = Str::random(10);
+
+        $employee = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $temporaryPassword,
+            'role' => 'capster',
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('employees.index')
+            ->with('success', 'Akun berhasil dibuat.')
+            ->with('temporary_password', $temporaryPassword)
+            ->with('employee_name', $employee->name);
+    }
+
+    // Menampilkan detail capster
+    public function show(User $employee)
+    {
+        abort_unless($employee->role === 'capster', 404);
+
+        return view('employees.show', compact('employee'));
+    }
+
+    // Menampilkan form edit
+    public function edit(User $employee)
+    {
+        abort_unless($employee->role === 'capster', 404);
+
+        return view('employees.edit', compact('employee'));
+    }
+
+    // Memperbarui data capster
+    public function update(Request $request, User $employee)
+    {
+        abort_unless($employee->role === 'capster', 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($employee->id),
+            ],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $employee->update($validated);
+
+        return redirect()->route('employees.index')
+            ->with('success', 'Data capster berhasil diperbarui.');
+    }
+
+    // Menghapus akun secara soft delete
+    public function destroy(User $employee)
+    {
+        abort_unless($employee->role === 'capster', 404);
+
+        $employee->delete();
+
+        return redirect()->route('employees.index')
+            ->with('success', 'Akun capster berhasil dihapus.');
+    }
+}
