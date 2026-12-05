@@ -67,7 +67,7 @@ class ReportController extends Controller
         ));
     }
 
-    // Mengekspor laporan transaksi ke CSV
+    // Mengekspor laporan transaksi ke Excel dengan garis tabel otomatis
     public function exportCsv(Request $request): StreamedResponse
     {
         $validated = $request->validate([
@@ -93,38 +93,46 @@ class ReportController extends Controller
 
         $transactions = $query->latest('transaction_date')->get();
 
-        $filename = 'laporan-transaksi-' . now()->format('Y-m-d') . '.csv';
+        $filename = 'laporan-transaksi-' . now()->format('Y-m-d') . '.xls';
 
         return response()->streamDownload(function () use ($transactions) {
-            $handle = fopen('php://output', 'w');
+            // Style CSS agar tabel otomatis memiliki border/garis kotak
+            echo '<style>
+                    table { border-collapse: collapse; width: 100%; }
+                    th, td { border: 1px solid #000000; padding: 8px; text-align: left; }
+                    th { background-color: #f2f2f2; font-weight: bold; }
+                  </style>';
 
-            fwrite($handle, "\xEF\xBB\xBF");
-
-            fputcsv($handle, [
-                'No. Invoice',
-                'Tanggal',
-                'Capster',
-                'Dibuat Oleh',
-                'Metode Pembayaran',
-                'Total',
-                'Status',
-            ], ';');
+            echo '<table>
+                    <thead>
+                        <tr>
+                            <th>No. Invoice</th>
+                            <th>Tanggal</th>
+                            <th>Capster</th>
+                            <th>Dibuat Oleh</th>
+                            <th>Metode Pembayaran</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>';
 
             foreach ($transactions as $transaction) {
-                fputcsv($handle, [
-                    $transaction->invoice_number,
-                    $transaction->transaction_date->format('d-m-Y H:i'),
-                    $transaction->capster->name,
-                    $transaction->createdBy->name,
-                    strtoupper($transaction->payment_method ?? '-'),
-                    $transaction->total,
-                    ucfirst($transaction->status),
-                ], ';');
+                echo '<tr>
+                        <td>' . $transaction->invoice_number . '</td>
+                        <td>' . $transaction->transaction_date->format('d-m-Y H:i') . '</td>
+                        <td>' . ($transaction->capster->name ?? '-') . '</td>
+                        <td>' . ($transaction->createdBy->name ?? '-') . '</td>
+                        <td>' . strtoupper($transaction->payment_method ?? '-') . '</td>
+                        <td>' . $transaction->total . '</td>
+                        <td>' . ucfirst($transaction->status) . '</td>
+                      </tr>';
             }
 
-            fclose($handle);
+            echo '</tbody>
+                  </table>';
         }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Type' => 'application/vnd.ms-excel',
         ]);
     }
 }
