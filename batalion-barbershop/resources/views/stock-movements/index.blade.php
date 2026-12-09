@@ -10,9 +10,15 @@
         <p class="page-subtitle mb-0">Riwayat stok masuk dan keluar produk.</p>
     </div>
 
-    <a href="{{ route('stock-movements.create') }}" class="btn btn-army">
-        + Catat Pergerakan Stok
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('reports.stock') }}" class="btn btn-outline-success">
+            Laporan Stok
+        </a>
+
+        <a href="{{ route('stock-movements.create') }}" class="btn btn-army">
+            + Catat Pergerakan Stok
+        </a>
+    </div>
 </div>
 
 <div class="card p-3">
