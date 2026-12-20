@@ -14,7 +14,7 @@ class EmployeeController extends Controller
         return view('employees.create');
     }
 
-    // Menampilkan daftar karyawan (filter role: owner / capster)
+    // Menampilkan daftar karyawan (filter role + sorting nama & tanggal bergabung)
     public function index(Request $request)
     {
         $query = User::where('role', 'capster');
@@ -26,7 +26,14 @@ class EmployeeController extends Controller
             }
         }
 
-        $employees = $query->latest()->get();
+        $sort = $request->get('sort', 'latest');
+        match ($sort) {
+            'name_asc' => $query = $query->orderBy('name', 'asc'),
+            'oldest'   => $query = $query->orderBy('created_at', 'asc'),
+            default    => $query = $query->latest(),
+        };
+
+        $employees = $query->get();
 
         return view('employees.index', compact('employees'));
     }
