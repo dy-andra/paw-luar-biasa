@@ -35,6 +35,14 @@
 <div class="card p-3">
     <form method="GET" action="{{ route('employees.index') }}" class="row g-2 align-items-center mb-3">
         <div class="col-12 col-md-4">
+            <input type="text"
+                   name="q"
+                   value="{{ request('q') }}"
+                   class="form-control"
+                   placeholder="Cari nama atau email...">
+        </div>
+
+        <div class="col-12 col-md-3">
             <select name="role" class="form-select">
                 <option value="">Default (Capster)</option>
                 <option value="capster" @selected(request('role') === 'capster')>Capster</option>
@@ -42,7 +50,7 @@
             </select>
         </div>
 
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
             <select name="sort" class="form-select">
                 <option value="latest" @selected(request('sort', 'latest') === 'latest')>Terbaru</option>
                 <option value="oldest" @selected(request('sort') === 'oldest')>Terlama</option>
@@ -50,9 +58,9 @@
             </select>
         </div>
 
-        <div class="col-12 col-md-4 d-flex gap-2">
-            <button type="submit" class="btn btn-army">Terapkan</button>
-            @if(request()->filled('role') || request()->filled('sort'))
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-army">Cari</button>
+            @if(request()->filled('q') || request()->filled('role') || request()->filled('sort'))
                 <a href="{{ route('employees.index') }}" class="btn btn-outline-secondary">Reset</a>
             @endif
         </div>
