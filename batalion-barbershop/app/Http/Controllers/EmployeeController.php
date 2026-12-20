@@ -62,10 +62,10 @@ class EmployeeController extends Controller
             ->with('employee_name', $employee->name);
     }
 
-    // Menampilkan detail capster
+    // Menampilkan detail karyawan
     public function show(User $employee)
     {
-        abort_unless($employee->role === 'capster', 404);
+        abort_unless(in_array($employee->role, ['owner', 'capster'], true), 404);
 
         return view('employees.show', compact('employee'));
     }
@@ -73,15 +73,15 @@ class EmployeeController extends Controller
     // Menampilkan form edit
     public function edit(User $employee)
     {
-        abort_unless($employee->role === 'capster', 404);
+        abort_unless(in_array($employee->role, ['owner', 'capster'], true), 404);
 
         return view('employees.edit', compact('employee'));
     }
 
-    // Memperbarui data capster
+    // Memperbarui data karyawan
     public function update(Request $request, User $employee)
     {
-        abort_unless($employee->role === 'capster', 404);
+        abort_unless(in_array($employee->role, ['owner', 'capster'], true), 404);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -97,17 +97,17 @@ class EmployeeController extends Controller
         $employee->update($validated);
 
         return redirect()->route('employees.index')
-            ->with('success', 'Data capster berhasil diperbarui.');
+            ->with('success', 'Data karyawan berhasil diperbarui.');
     }
 
     // Menghapus akun secara soft delete
     public function destroy(User $employee)
     {
-        abort_unless($employee->role === 'capster', 404);
+        abort_unless(in_array($employee->role, ['owner', 'capster'], true), 404);
 
         $employee->delete();
 
         return redirect()->route('employees.index')
-            ->with('success', 'Akun capster berhasil dihapus.');
+            ->with('success', 'Akun karyawan berhasil dihapus.');
     }
 }
