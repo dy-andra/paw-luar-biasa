@@ -15,13 +15,13 @@
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Dari Tanggal</label>
                 <input type="date" name="start_date" class="form-control"
-                       value="{{ request('start_date') }}">
+                       value="{{ $startDate }}">
             </div>
 
             <div class="col-md-4">
                 <label class="form-label fw-semibold">Sampai Tanggal</label>
                 <input type="date" name="end_date" class="form-control"
-                       value="{{ request('end_date') }}">
+                       value="{{ $endDate }}">
             </div>
 
             <div class="col-md-4 d-flex gap-2">
@@ -64,7 +64,7 @@
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h5 class="fw-bold mb-0">Detail Transaksi</h5>
 
-    <a href="{{ route('reports.exportCsv', request()->query()) }}"
+    <a href="{{ route('reports.exportCsv', ['start_date' => $startDate, 'end_date' => $endDate]) }}"
        class="btn btn-outline-success">
         Export CSV
     </a>

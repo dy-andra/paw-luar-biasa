@@ -61,5 +61,10 @@ Route::middleware('auth')->group(function () {
 
         Route::put('/commissions/settings/{service}', [CommissionController::class, 'updateSettings'])
             ->name('commissions.updateSettings');
+
+        Route::get('/reports/stock', [ReportController::class, 'stock'])
+            ->name('reports.stock');
+        Route::get('/reports/stock/export-csv', [ReportController::class, 'exportStockCsv'])
+            ->name('reports.stock.exportCsv');
     });
 });
