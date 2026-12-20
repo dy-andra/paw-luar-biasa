@@ -14,12 +14,19 @@ class EmployeeController extends Controller
         return view('employees.create');
     }
 
-    // Menampilkan daftar capster
-    public function index()
+    // Menampilkan daftar karyawan (filter role: owner / capster)
+    public function index(Request $request)
     {
-        $employees = User::where('role', 'capster')
-            ->latest()
-            ->get();
+        $query = User::where('role', 'capster');
+
+        if ($request->filled('role')) {
+            $role = $request->string('role')->toString();
+            if (in_array($role, ['owner', 'capster'], true)) {
+                $query = User::where('role', $role);
+            }
+        }
+
+        $employees = $query->latest()->get();
 
         return view('employees.index', compact('employees'));
     }
