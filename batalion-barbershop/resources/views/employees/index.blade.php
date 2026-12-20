@@ -33,12 +33,38 @@
 @endif
 
 <div class="card p-3">
+    <form method="GET" action="{{ route('employees.index') }}" class="row g-2 align-items-center mb-3">
+        <div class="col-12 col-md-4">
+            <select name="role" class="form-select">
+                <option value="">Default (Capster)</option>
+                <option value="capster" @selected(request('role') === 'capster')>Capster</option>
+                <option value="owner" @selected(request('role') === 'owner')>Owner</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <select name="sort" class="form-select">
+                <option value="latest" @selected(request('sort', 'latest') === 'latest')>Terbaru</option>
+                <option value="oldest" @selected(request('sort') === 'oldest')>Terlama</option>
+                <option value="name_asc" @selected(request('sort') === 'name_asc')>Nama (A–Z)</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-army">Terapkan</button>
+            @if(request()->filled('role') || request()->filled('sort'))
+                <a href="{{ route('employees.index') }}" class="btn btn-outline-secondary">Reset</a>
+            @endif
+        </div>
+    </form>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
                     <th>No.</th>
                     <th>Nama Karyawan</th>
+                    <th>Role</th>
                     <th>Email</th>
                     <th>Status</th>
                     <th class="text-end">Aksi</th>
@@ -50,6 +76,11 @@
                     <tr>
                         <td>{{ $loop->iteration }}</td>
                         <td class="fw-semibold">{{ $employee->name }}</td>
+                        <td>
+                            <span class="badge bg-light text-dark border text-capitalize">
+                                {{ $employee->role }}
+                            </span>
+                        </td>
                         <td>{{ $employee->email }}</td>
                         <td>
                             @if($employee->is_active)
@@ -78,7 +109,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
+                        <td colspan="6" class="text-center text-muted py-4">
                             Belum ada data karyawan.
                         </td>
                     </tr>
