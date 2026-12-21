@@ -20,11 +20,20 @@ class CommissionController extends Controller
         return view('commissions.settings', compact('services'));
     }
 
-    // Menyimpan atau memperbarui nominal komisi
+        // Menyimpan atau memperbarui nominal komisi
     public function updateSettings(Request $request, Service $service)
     {
-        $validated = $request->validate([
-            'commission_amount' => ['required', 'numeric', 'min:0'],
+        $maxCommission = (int) $service->price;
+
+        // Pakai error bag per layanan supaya error muncul di baris yang benar
+        $validated = $request->validateWithBag('service_' . $service->id, [
+            'commission_amount' => ['required', 'numeric', 'min:0', 'max:' . $maxCommission],
+        ], [
+            'commission_amount.required' => 'Nominal komisi wajib diisi.',
+            'commission_amount.numeric' => 'Nominal komisi harus berupa angka.',
+            'commission_amount.min' => 'Nominal komisi tidak boleh kurang dari 0.',
+            'commission_amount.max' => 'Komisi tidak boleh melebihi harga layanan (Rp '
+                . number_format($maxCommission, 0, ',', '.') . ').',
         ]);
 
         ServiceCommission::updateOrCreate(

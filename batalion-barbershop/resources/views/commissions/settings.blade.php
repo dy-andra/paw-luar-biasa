@@ -29,6 +29,11 @@
 
             <tbody>
                 @forelse($services as $service)
+                    @php
+                        $bag = 'service_' . $service->id;
+                        $rowErrors = $errors->getBag($bag);
+                        $currentValue = $service->serviceCommission?->commission_amount ?? 0;
+                    @endphp
                     <tr>
                         <td>{{ $loop->iteration }}</td>
                         <td class="fw-semibold">{{ $service->service_name }}</td>
@@ -42,22 +47,29 @@
                         </td>
                         <td>
                             <form action="{{ route('commissions.updateSettings', $service->id) }}"
-                                  method="POST" class="d-flex gap-2 flex-wrap">
+                                method="POST" class="d-flex gap-2 flex-wrap">
                                 @csrf
                                 @method('PUT')
 
                                 <input type="number"
-                                       name="commission_amount"
-                                       class="form-control form-control-sm"
-                                       style="max-width: 150px;"
-                                       min="0"
-                                       step="1"
-                                       value="{{ old('commission_amount', $service->serviceCommission?->commission_amount ?? 0) }}"
-                                       required>
+                                    name="commission_amount"
+                                    class="form-control form-control-sm @error('commission_amount', $bag) is-invalid @enderror"
+                                    style="max-width: 150px;"
+                                    min="0"
+                                    max="{{ (int) $service->price }}"
+                                    step="1"
+                                    value="{{ $rowErrors->has('commission_amount') ? old('commission_amount') : $currentValue }}"
+                                    required>
 
                                 <button type="submit" class="btn btn-sm btn-army">
                                     Simpan
                                 </button>
+
+                                @if($rowErrors->has('commission_amount'))
+                                    <div class="invalid-feedback d-block w-100">
+                                        {{ $rowErrors->first('commission_amount') }}
+                                    </div>
+                                @endif
                             </form>
                         </td>
                     </tr>
