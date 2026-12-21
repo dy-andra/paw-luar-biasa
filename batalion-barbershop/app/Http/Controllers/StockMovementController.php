@@ -12,11 +12,28 @@ use Illuminate\Validation\ValidationException;
 class StockMovementController extends Controller
 {
     // Menampilkan daftar pergerakan stok
-    public function index()
+    public function index(Request $request)
     {
-        $movements = StockMovement::with(['product', 'createdBy'])
-            ->latest('movement_date')
-            ->get();
+        $query = StockMovement::with(['product', 'createdBy']);
+
+        // Filter jenis mutasi (Masuk: 'in', Keluar: 'out')
+        if ($request->filled('movement_type') && in_array($request->movement_type, ['in', 'out'], true)) {
+            $query->where('movement_type', $request->movement_type);
+        }
+
+        // Sorting berdasarkan tanggal mutasi (movement_date)
+        switch ($request->input('sort')) {
+            case 'oldest':
+                $query->orderBy('movement_date', 'asc')->orderBy('id', 'asc');
+                break;
+
+            case 'latest':
+            default:
+                $query->orderBy('movement_date', 'desc')->orderByDesc('id');
+                break;
+        }
+
+        $movements = $query->get();
 
         return view('stock-movements.index', compact('movements'));
     }
