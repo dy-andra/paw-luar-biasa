@@ -30,7 +30,14 @@ class ProductController extends Controller
             }
         }
 
-        $products = $query->latest()->get();
+            match ($request->sort) {
+                'price_desc' => $query->orderBy('price', 'desc'),
+                'price_asc'  => $query->orderBy('price', 'asc'),
+                'name_asc'   => $query->orderBy('product_name', 'asc'),
+                default      => $query->latest(),
+            };
+
+            $products = $query->get();
 
         return view('products.index', compact('products'));
     }
