@@ -20,13 +20,47 @@ use Illuminate\Validation\ValidationException;
 class TransactionController extends Controller
 {
     // Menampilkan daftar transaksi
-    public function index()
+    public function index(Request $request)
     {
-        $query = Transaction::with(['capster', 'createdBy'])
-            ->latest('transaction_date');
+        $query = Transaction::with(['capster', 'createdBy']);
 
         if (Auth::user()->role === 'capster') {
             $query->where('capster_id', Auth::id());
+        }
+
+        // Filter rentang tanggal (berdasarkan transaction_date)
+        if ($request->filled('start_date')) {
+            $query->whereDate('transaction_date', '>=', $request->start_date);
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('transaction_date', '<=', $request->end_date);
+        }
+
+        // Filter status
+        if ($request->filled('status') && in_array($request->status, [
+            'menunggu',
+            'diproses',
+            'selesai',
+            'dibatalkan',
+        ], true)) {
+            $query->where('status', $request->status);
+        }
+
+        // Sorting: Total Bayar Terbesar, Terkecil, Tanggal Terbaru (default)
+        switch ($request->input('sort')) {
+            case 'total_desc':
+                $query->orderByDesc('total')->orderByDesc('transaction_date');
+                break;
+
+            case 'total_asc':
+                $query->orderBy('total')->orderByDesc('transaction_date');
+                break;
+
+            case 'latest':
+            default:
+                $query->latest('transaction_date');
+                break;
         }
 
         $transactions = $query->get();
