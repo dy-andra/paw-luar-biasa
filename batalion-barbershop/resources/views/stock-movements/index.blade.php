@@ -21,6 +21,38 @@
     </div>
 </div>
 
+<div class="card p-3 mb-4">
+    <form method="GET" action="{{ route('stock-movements.index') }}" class="row g-3 align-items-end">
+        <div class="col-12 col-sm-6 col-md-4">
+            <label for="movement_type" class="form-label mb-1">Jenis Pergerakan</label>
+            <select id="movement_type" name="movement_type" class="form-select">
+                <option value="">Semua Jenis</option>
+                <option value="in" {{ request('movement_type') == 'in' ? 'selected' : '' }}>Stok Masuk</option>
+                <option value="out" {{ request('movement_type') == 'out' ? 'selected' : '' }}>Stok Keluar</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-sm-6 col-md-4">
+            <label for="sort" class="form-label mb-1">Urutkan Tanggal</label>
+            <select id="sort" name="sort" class="form-select">
+                <option value="latest" {{ request('sort', 'latest') == 'latest' ? 'selected' : '' }}>Terbaru</option>
+                <option value="oldest" {{ request('sort') == 'oldest' ? 'selected' : '' }}>Terlama</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-army w-100">
+                Terapkan
+            </button>
+            @if(request()->hasAny(['movement_type', 'sort']))
+                <a href="{{ route('stock-movements.index') }}" class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            @endif
+        </div>
+    </form>
+</div>
+
 <div class="card p-3">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
