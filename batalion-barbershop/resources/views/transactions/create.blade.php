@@ -65,6 +65,8 @@
 
         <div id="product-container"></div>
 
+        <div id="stock-validation-alert" class="alert alert-danger d-none mt-2 mb-2" role="alert"></div>
+
         @foreach ($errors->getMessages() as $key => $messages)
             @if ($key === 'products' || str_starts_with($key, 'products.'))
                 @foreach ($messages as $message)
@@ -79,7 +81,7 @@
     </div>
 
     <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-army">Simpan Transaksi</button>
+        <button type="submit" class="btn btn-army" id="submit-transaction">Simpan Transaksi</button>
         <a href="{{ route('transactions.index') }}" class="btn btn-outline-secondary">Batal</a>
     </div>
 </form>
@@ -171,6 +173,7 @@
                     <label class="form-label">Jumlah</label>
                     <input type="number" name="products[${index}][quantity]"
                            class="form-control product-qty" min="1" value="${quantity}">
+                    <div class="invalid-feedback stock-feedback"></div>
                 </div>
                 <div class="col-md-2">
                     <button type="button" class="btn btn-outline-danger w-100 remove-row">
@@ -183,19 +186,77 @@
         const row = container.lastElementChild;
         const selectEl = row.querySelector('.product-select');
         const qtyEl = row.querySelector('.product-qty');
-        const infoEl = row.querySelector('.stock-info');
 
         if (selectedId !== '') {
             selectEl.value = String(selectedId);
         }
 
-        const chosen = productStockData[selectEl.value];
-        if (chosen) {
-            infoEl.textContent = `Stok tersedia: ${chosen.stock}`;
-            if (chosen.stock > 0) {
-                qtyEl.setAttribute('max', chosen.stock);
+        qtyEl.value = quantity;
+        validateStockRows(false);
+    }
+
+    function validateStockRows(showAlert = true) {
+        const rows = Array.from(document.querySelectorAll('#product-container .product-row'));
+        const totalsByProduct = {};
+
+        rows.forEach((row) => {
+            const productId = row.querySelector('.product-select').value;
+            const qty = parseInt(row.querySelector('.product-qty').value, 10) || 0;
+
+            if (productId && qty > 0) {
+                totalsByProduct[productId] = (totalsByProduct[productId] || 0) + qty;
             }
+        });
+
+        let hasStockError = false;
+        const messages = [];
+
+        rows.forEach((row) => {
+            const productId = row.querySelector('.product-select').value;
+            const qtyInput = row.querySelector('.product-qty');
+            const feedbackEl = row.querySelector('.stock-feedback');
+            const infoEl = row.querySelector('.stock-info');
+
+            qtyInput.classList.remove('is-invalid');
+            qtyInput.removeAttribute('max');
+            feedbackEl.textContent = '';
+
+            if (!productId || !productStockData[productId]) {
+                infoEl.textContent = '';
+                return;
+            }
+
+            const product = productStockData[productId];
+            infoEl.textContent = `Stok tersedia: ${product.stock}`;
+
+            if (product.stock > 0) {
+                qtyInput.setAttribute('max', product.stock);
+            }
+
+            const totalRequested = totalsByProduct[productId] || 0;
+            if (totalRequested > product.stock) {
+                hasStockError = true;
+                qtyInput.classList.add('is-invalid');
+                const msg = `Stok ${product.name} tidak mencukupi. Stok tersedia: ${product.stock}, total diminta: ${totalRequested}.`;
+                feedbackEl.textContent = msg;
+                if (!messages.includes(msg)) {
+                    messages.push(msg);
+                }
+            }
+        });
+
+        const alertBox = document.getElementById('stock-validation-alert');
+        if (hasStockError) {
+            alertBox.innerHTML = messages.map((m) => `<div>${m}</div>`).join('');
+            if (showAlert) {
+                alertBox.classList.remove('d-none');
+            }
+        } else {
+            alertBox.classList.add('d-none');
+            alertBox.innerHTML = '';
         }
+
+        return !hasStockError;
     }
 
     document.getElementById('add-service').addEventListener('click', function () {
@@ -206,9 +267,31 @@
         appendProductRow();
     });
 
+    document.addEventListener('change', function (event) {
+        if (event.target.classList.contains('product-select') || event.target.classList.contains('product-qty')) {
+            validateStockRows(true);
+        }
+    });
+
+    document.addEventListener('input', function (event) {
+        if (event.target.classList.contains('product-qty')) {
+            validateStockRows(true);
+        }
+    });
+
     document.addEventListener('click', function (event) {
         if (event.target.classList.contains('remove-row')) {
             event.target.closest('.service-row, .product-row').remove();
+            validateStockRows(true);
+        }
+    });
+
+    document.getElementById('transaction-form').addEventListener('submit', function (event) {
+        if (!validateStockRows(true)) {
+            event.preventDefault();
+            const alertBox = document.getElementById('stock-validation-alert');
+            alertBox.classList.remove('d-none');
+            alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
     });
 
