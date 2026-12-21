@@ -70,8 +70,41 @@ Route::middleware(['web', 'auth'])->get('/commissions', function () {
 });
 
 
-Route::middleware(['web', 'auth'])->group(function () {
-    Route::get('/transactions', function (Request $request) {
+$formatTransactionSummary = static function (Transaction $transaction): array {
+    return [
+        'id' => $transaction->id,
+        'invoice_number' => $transaction->invoice_number,
+        'transaction_date' => optional($transaction->transaction_date)->toDateTimeString(),
+        'capster' => $transaction->capster->name ?? null,
+        'created_by' => $transaction->createdBy->name ?? null,
+        'status' => $transaction->status,
+        'payment_method' => $transaction->payment_method,
+        'total' => $transaction->total,
+    ];
+};
+
+$formatTransactionDetail = static function (Transaction $transaction) use ($formatTransactionSummary): array {
+    return array_merge($formatTransactionSummary($transaction), [
+        'services' => $transaction->transactionServices->map(fn ($item) => [
+            'id' => $item->id,
+            'service_name' => $item->service->service_name ?? null,
+            'quantity' => $item->quantity,
+            'unit_price' => $item->unit_price,
+            'subtotal' => $item->subtotal,
+        ]),
+        'products' => $transaction->transactionProducts->map(fn ($item) => [
+            'id' => $item->id,
+            'product_name' => $item->product->product_name ?? null,
+            'quantity' => $item->quantity,
+            'unit_price' => $item->unit_price,
+            'subtotal' => $item->subtotal,
+        ]),
+    ]);
+};
+
+
+Route::middleware(['web', 'auth'])->group(function () use ($formatTransactionSummary, $formatTransactionDetail) {
+    Route::get('/transactions', function (Request $request) use ($formatTransactionSummary) {
         $query = Transaction::with([
             'capster:id,name',
             'createdBy:id,name',
@@ -125,21 +158,12 @@ Route::middleware(['web', 'auth'])->group(function () {
                 break;
         }
 
-        $data = $query->get()->map(fn ($transaction) => [
-            'id' => $transaction->id,
-            'invoice_number' => $transaction->invoice_number,
-            'transaction_date' => optional($transaction->transaction_date)->toDateTimeString(),
-            'capster' => $transaction->capster->name ?? null,
-            'created_by' => $transaction->createdBy->name ?? null,
-            'status' => $transaction->status,
-            'payment_method' => $transaction->payment_method,
-            'total' => $transaction->total,
-        ]);
+        $data = $query->get()->map($formatTransactionSummary);
 
         return response()->json(['data' => $data]);
     });
 
-    Route::get('/transactions/{id}', function (int $id) {
+    Route::get('/transactions/{id}', function (int $id) use ($formatTransactionDetail) {
         $transaction = Transaction::with([
             'capster:id,name',
             'createdBy:id,name',
@@ -160,30 +184,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         }
 
         return response()->json([
-            'data' => [
-                'id' => $transaction->id,
-                'invoice_number' => $transaction->invoice_number,
-                'transaction_date' => optional($transaction->transaction_date)->toDateTimeString(),
-                'capster' => $transaction->capster->name ?? null,
-                'created_by' => $transaction->createdBy->name ?? null,
-                'status' => $transaction->status,
-                'payment_method' => $transaction->payment_method,
-                'total' => $transaction->total,
-                'services' => $transaction->transactionServices->map(fn ($item) => [
-                    'id' => $item->id,
-                    'service_name' => $item->service->service_name ?? null,
-                    'quantity' => $item->quantity,
-                    'unit_price' => $item->unit_price,
-                    'subtotal' => $item->subtotal,
-                ]),
-                'products' => $transaction->transactionProducts->map(fn ($item) => [
-                    'id' => $item->id,
-                    'product_name' => $item->product->product_name ?? null,
-                    'quantity' => $item->quantity,
-                    'unit_price' => $item->unit_price,
-                    'subtotal' => $item->subtotal,
-                ]),
-            ],
+            'data' => $formatTransactionDetail($transaction),
         ]);
     });
 });
