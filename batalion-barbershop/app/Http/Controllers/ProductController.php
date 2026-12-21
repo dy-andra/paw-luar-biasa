@@ -55,8 +55,21 @@ class ProductController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'minimum_stock' => ['required', 'integer', 'min:0', 'lte:stock'],
+            'minimum_stock' => ['required', 'integer', 'min:0'],
             'is_active' => ['required', 'boolean'],
+        ], [
+            'product_name.required' => 'Nama produk wajib diisi.',
+            'product_name.unique'   => 'Nama produk sudah terdaftar.',
+            'price.required'        => 'Harga produk wajib diisi.',
+            'price.numeric'         => 'Harga produk harus berupa angka.',
+            'price.min'             => 'Harga produk tidak boleh kurang dari 0.',
+            'stock.required'        => 'Stok awal wajib diisi.',
+            'stock.integer'         => 'Stok awal harus berupa angka bulat.',
+            'stock.min'             => 'Stok awal tidak boleh kurang dari 0.',
+            'minimum_stock.required'=> 'Minimum stok wajib diisi.',
+            'minimum_stock.integer' => 'Minimum stok harus berupa angka bulat.',
+            'minimum_stock.min'     => 'Minimum stok tidak boleh kurang dari 0.',
+            'is_active.required'    => 'Status produk wajib dipilih.',
         ]);
 
         Product::create($validated);
@@ -90,7 +103,7 @@ class ProductController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'stock' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000'],
-            'minimum_stock' => ['required', 'integer', 'min:0', 'lte:stock'],
+            'minimum_stock' => ['required', 'integer', 'min:0'],
             'is_active' => ['required', 'boolean'],
         ]);
 
