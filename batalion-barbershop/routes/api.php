@@ -43,7 +43,7 @@ Route::get('/services', function () {
     return response()->json(['data' => $services]);
 });
 
-Route::middleware(['web', 'auth'])->get('/commissions', function () {
+Route::middleware(['web', 'tab.auth'])->get('/commissions', function () {
     $query = Commission::with([
         'capster:id,name',
         'transactionService.transaction:id,invoice_number',
@@ -99,7 +99,7 @@ $formatTransactionDetail = static function (Transaction $transaction) use ($form
     ]);
 };
 
-Route::middleware(['web', 'auth'])->group(function () use ($formatTransactionSummary, $formatTransactionDetail) {
+Route::middleware(['web', 'tab.auth'])->group(function () use ($formatTransactionSummary, $formatTransactionDetail) {
     Route::get('/transactions', function (Request $request) use ($formatTransactionSummary) {
         $query = Transaction::with([
             'capster:id,name',

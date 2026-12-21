@@ -578,6 +578,84 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
+(function () {
+    const tabToken = sessionStorage.getItem('batalion_tab_token');
+
+    if (!tabToken) {
+        window.location.href = "{{ route('login') }}";
+        return;
+    }
+
+    const tokenParam = 'tab_token=' + encodeURIComponent(tabToken);
+
+    // Tambahkan token ke seluruh link internal.
+    function updateLinks() {
+        document.querySelectorAll('a[href]').forEach((link) => {
+            const url = new URL(link.href, window.location.origin);
+
+            if (url.origin !== window.location.origin) return;
+
+            url.searchParams.set('tab_token', tabToken);
+            link.href = url.toString();
+        });
+    }
+
+    // Tambahkan token ke seluruh form.
+    function updateForms() {
+        document.querySelectorAll('form').forEach((form) => {
+            let input = form.querySelector('input[name="tab_token"]');
+
+            if (!input) {
+                input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'tab_token';
+                form.appendChild(input);
+            }
+
+            input.value = tabToken;
+
+            const method = (form.method || 'GET').toUpperCase();
+
+            if (method === 'GET') {
+                const url = new URL(form.action, window.location.origin);
+                url.searchParams.set('tab_token', tabToken);
+                form.action = url.toString();
+            }
+        });
+    }
+
+    updateLinks();
+    updateForms();
+
+    // Menangani link yang dibuat secara dinamis.
+    document.addEventListener('click', function (event) {
+        const link = event.target.closest('a[href]');
+
+        if (!link) return;
+
+        const url = new URL(link.href, window.location.origin);
+
+        if (url.origin !== window.location.origin) return;
+
+        url.searchParams.set('tab_token', tabToken);
+        link.href = url.toString();
+    });
+
+    // Sertakan token untuk request fetch ke API.
+    const originalFetch = window.fetch.bind(window);
+
+    window.fetch = function (resource, options = {}) {
+        const headers = new Headers(options.headers || {});
+
+        headers.set('X-Tab-Token', tabToken);
+
+        return originalFetch(resource, {
+            ...options,
+            headers: headers
+        });
+    };
+})();
+
     function toggleSidebar(open) {
         const sidebar = document.getElementById('appSidebar');
         const backdrop = document.getElementById('sidebarBackdrop');

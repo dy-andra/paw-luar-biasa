@@ -60,8 +60,10 @@
         </div>
     @endif
 
-    <form action="{{ route('login.process') }}" method="POST">
+    <form action="{{ route('login.process') }}" method="POST" id="loginForm">
         @csrf
+
+        <input type="hidden" name="tab_token" id="tab_token">
 
         <div class="mb-3">
             <label for="email" class="form-label fw-semibold">Email</label>
@@ -112,6 +114,23 @@
     </p>
 
 </div>
+
+<script>
+    const storageKey = 'batalion_tab_token';
+
+    let tabToken = sessionStorage.getItem(storageKey);
+
+    if (!tabToken) {
+        tabToken = crypto.randomUUID();
+        sessionStorage.setItem(storageKey, tabToken);
+    }
+
+    document.getElementById('tab_token').value = tabToken;
+
+    document.getElementById('loginForm').action =
+        "{{ route('login.process') }}" +
+        "?tab_token=" + encodeURIComponent(tabToken);
+</script>
 
 </body>
 </html>

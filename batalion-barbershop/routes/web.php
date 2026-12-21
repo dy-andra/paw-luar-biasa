@@ -19,15 +19,13 @@ Route::get('/', function () {
 });
 
 // Login dan logout
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])
-        ->name('login');
+Route::get('/login', [AuthController::class, 'showLogin'])
+    ->name('login');
 
-    Route::post('/login', [AuthController::class, 'login'])
-        ->name('login.process');
-});
+Route::post('/login', [AuthController::class, 'login'])
+    ->name('login.process');
 
-Route::middleware('auth')->group(function () {
+Route::middleware('tab.auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -64,6 +62,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/reports/stock', [ReportController::class, 'stock'])
             ->name('reports.stock');
+
         Route::get('/reports/stock/export-csv', [ReportController::class, 'exportStockCsv'])
             ->name('reports.stock.exportCsv');
     });

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -18,27 +20,37 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
+            'tab_token' => ['required', 'string', 'max:100'],
         ]);
 
-        $credentials['is_active'] = true;
+        $user = User::where('email', $credentials['email'])
+            ->where('is_active', true)
+            ->first();
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (!$user || !Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => 'Email atau password salah, atau akun tidak aktif.',
             ]);
         }
 
-        $request->session()->regenerate();
+        Cache::put(
+            'tab_auth:' . $credentials['tab_token'],
+            $user->id,
+            now()->addDays(30)
+        );
 
-        return redirect()->intended(route('dashboard'));
+        return redirect()->route('dashboard', [
+            'tab_token' => $credentials['tab_token'],
+        ]);
     }
 
     public function logout(Request $request)
     {
-        Auth::logout();
+        $token = $request->attributes->get('tab_token');
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        if ($token) {
+            Cache::forget('tab_auth:' . $token);
+        }
 
         return redirect()->route('login');
     }
