@@ -72,47 +72,40 @@ class ReportController extends Controller
 
         $transactions = $query->latest('transaction_date')->get();
 
+        $headers = [
+            'No. Invoice',
+            'Tanggal',
+            'Capster',
+            'Dibuat Oleh',
+            'Metode Pembayaran',
+            'Total',
+            'Status',
+        ];
+
+        $rows = $transactions->map(function ($transaction) {
+            $formattedDate = optional($transaction->transaction_date)->format('d-m-Y H:i') ?? '-';
+
+            return [
+                $transaction->invoice_number ?? '-',
+                $formattedDate,
+                $transaction->capster->name ?? '-',
+                $transaction->createdBy->name ?? '-',
+                strtoupper($transaction->payment_method ?? '-'),
+                (int) ($transaction->total ?? 0),
+                ucfirst($transaction->status ?? '-'),
+            ];
+        })->all();
+
         $filename = 'laporan-transaksi-' . now()->format('Y-m-d') . '.xls';
 
-        return response()->streamDownload(function () use ($transactions, $startDate, $endDate) {
-            echo '<style>
-                    table { border-collapse: collapse; width: 100%; }
-                    th, td { border: 1px solid #000000; padding: 8px; text-align: left; }
-                    th { background-color: #f2f2f2; font-weight: bold; }
-                </style>';
-
-            echo '<p><strong>Laporan Penjualan</strong> (Periode: ' . e($startDate) . ' s/d ' . e($endDate) . ')</p>';
-
-            echo '<table>
-                    <thead>
-                        <tr>
-                            <th>No. Invoice</th>
-                            <th>Tanggal</th>
-                            <th>Capster</th>
-                            <th>Dibuat Oleh</th>
-                            <th>Metode Pembayaran</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>';
-
-            foreach ($transactions as $transaction) {
-                $formattedDate = optional($transaction->transaction_date)->format('d-m-Y H:i') ?? '-';
-
-                echo '<tr>
-                        <td>' . e($transaction->invoice_number ?? '-') . '</td>
-                        <td>' . e($formattedDate) . '</td>
-                        <td>' . e($transaction->capster->name ?? '-') . '</td>
-                        <td>' . e($transaction->createdBy->name ?? '-') . '</td>
-                        <td>' . e(strtoupper($transaction->payment_method ?? '-')) . '</td>
-                        <td>' . e((int) ($transaction->total ?? 0)) . '</td>
-                        <td>' . e(ucfirst($transaction->status ?? '-')) . '</td>
-                    </tr>';
-            }
-
-            echo '</tbody>
-                </table>';
+        return response()->streamDownload(function () use ($startDate, $endDate, $headers, $rows) {
+            $this->renderExportTable(
+                'Laporan Penjualan',
+                $startDate,
+                $endDate,
+                $headers,
+                $rows
+            );
         }, $filename, [
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
@@ -170,47 +163,73 @@ class ReportController extends Controller
             ->latest('movement_date')
             ->get();
 
+        $headers = [
+            'Tanggal',
+            'Produk',
+            'Tipe',
+            'Jumlah',
+            'Dicatat Oleh',
+            'Catatan',
+        ];
+
+        $rows = $movements->map(function ($movement) {
+            $formattedDate = optional($movement->movement_date)->format('d-m-Y H:i') ?? '-';
+
+            return [
+                $formattedDate,
+                $movement->product->product_name ?? '-',
+                $movement->movement_type === 'in' ? 'Masuk' : 'Keluar',
+                (int) ($movement->quantity ?? 0),
+                $movement->createdBy->name ?? '-',
+                $movement->notes ?? '-',
+            ];
+        })->all();
+
         $filename = 'laporan-stok-' . now()->format('Y-m-d') . '.xls';
 
-        return response()->streamDownload(function () use ($movements, $startDate, $endDate) {
-            echo '<style>
-                    table { border-collapse: collapse; width: 100%; }
-                    th, td { border: 1px solid #000000; padding: 8px; text-align: left; }
-                    th { background-color: #f2f2f2; font-weight: bold; }
-                </style>';
-
-            echo '<p><strong>Laporan Stok</strong> (Periode: ' . e($startDate) . ' s/d ' . e($endDate) . ')</p>';
-
-            echo '<table>
-                    <thead>
-                        <tr>
-                            <th>Tanggal</th>
-                            <th>Produk</th>
-                            <th>Tipe</th>
-                            <th>Jumlah</th>
-                            <th>Dicatat Oleh</th>
-                            <th>Catatan</th>
-                        </tr>
-                    </thead>
-                    <tbody>';
-
-            foreach ($movements as $movement) {
-                $formattedDate = optional($movement->movement_date)->format('d-m-Y H:i') ?? '-';
-
-                echo '<tr>
-                        <td>' . e($formattedDate) . '</td>
-                        <td>' . e($movement->product->product_name ?? '-') . '</td>
-                        <td>' . e($movement->movement_type === 'in' ? 'Masuk' : 'Keluar') . '</td>
-                        <td>' . e((int) ($movement->quantity ?? 0)) . '</td>
-                        <td>' . e($movement->createdBy->name ?? '-') . '</td>
-                        <td>' . e($movement->notes ?? '-') . '</td>
-                    </tr>';
-            }
-
-            echo '</tbody>
-                </table>';
+        return response()->streamDownload(function () use ($startDate, $endDate, $headers, $rows) {
+            $this->renderExportTable(
+                'Laporan Stok',
+                $startDate,
+                $endDate,
+                $headers,
+                $rows
+            );
         }, $filename, [
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
+    }
+
+    // Render tabel ekspor dengan gaya border dan escaping aman
+    private function renderExportTable(
+        string $title,
+        string $startDate,
+        string $endDate,
+        array $headers,
+        array $rows
+    ): void {
+        echo '<style>
+                table { border-collapse: collapse; width: 100%; }
+                th, td { border: 1px solid #000000; padding: 8px; text-align: left; }
+                th { background-color: #f2f2f2; font-weight: bold; }
+            </style>';
+
+        echo '<p><strong>' . e($title) . '</strong> (Periode: ' . e($startDate) . ' s/d ' . e($endDate) . ')</p>';
+
+        echo '<table><thead><tr>';
+        foreach ($headers as $header) {
+            echo '<th>' . e($header) . '</th>';
+        }
+        echo '</tr></thead><tbody>';
+
+        foreach ($rows as $row) {
+            echo '<tr>';
+            foreach ($row as $cell) {
+                echo '<td>' . e((string) $cell) . '</td>';
+            }
+            echo '</tr>';
+        }
+
+        echo '</tbody></table>';
     }
 }
