@@ -56,7 +56,11 @@
 
     @if($errors->any())
         <div class="alert alert-danger small">
-            {{ $errors->first() }}
+            <ul class="mb-0 ps-3">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -71,7 +75,7 @@
                 type="email"
                 name="email"
                 id="email"
-                class="form-control"
+                class="form-control @error('email') is-invalid @enderror"
                 value="{{ old('email') }}"
                 placeholder="Masukkan email"
                 required
@@ -85,7 +89,7 @@
                 type="password"
                 name="password"
                 id="password"
-                class="form-control"
+                class="form-control @error('password') is-invalid @enderror"
                 placeholder="Masukkan password"
                 required
             >
@@ -130,6 +134,28 @@
     document.getElementById('loginForm').action =
         "{{ route('login.process') }}" +
         "?tab_token=" + encodeURIComponent(tabToken);
+
+    
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+
+    [emailInput, passwordInput].forEach(input => {
+        input.addEventListener('invalid', function () {
+            if (this.validity.valueMissing) {
+                this.setCustomValidity(
+                    this.name === 'email'
+                        ? 'Email wajib diisi.'
+                        : 'Password wajib diisi.'
+                );
+            } else if (this.validity.typeMismatch) {
+                this.setCustomValidity('Masukkan format email yang valid.');
+            }
+        });
+
+        input.addEventListener('input', function () {
+            this.setCustomValidity('');
+        });
+    });
 </script>
 
 </body>
