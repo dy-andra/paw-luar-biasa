@@ -47,19 +47,31 @@ class TransactionController extends Controller
             $query->where('status', $request->status);
         }
 
-        // Sorting: Total Bayar Terbesar, Terkecil, Tanggal Terbaru (default)
+        // Sorting: Tanggal Terbaru (default), Terlama, Total Bayar Terbesar, Terkecil, Invoice
         switch ($request->input('sort')) {
+            case 'oldest':
+                $query->orderBy('transaction_date', 'asc')->orderBy('id', 'asc');
+                break;
+
             case 'total_desc':
-                $query->orderByDesc('total')->orderByDesc('transaction_date');
+                $query->orderByDesc('total')->orderByDesc('transaction_date')->orderByDesc('id');
                 break;
 
             case 'total_asc':
-                $query->orderBy('total')->orderByDesc('transaction_date');
+                $query->orderBy('total')->orderByDesc('transaction_date')->orderByDesc('id');
+                break;
+
+            case 'invoice_asc':
+                $query->orderBy('invoice_number', 'asc');
+                break;
+
+            case 'invoice_desc':
+                $query->orderBy('invoice_number', 'desc');
                 break;
 
             case 'latest':
             default:
-                $query->latest('transaction_date');
+                $query->orderBy('transaction_date', 'desc')->orderByDesc('id');
                 break;
         }
 
