@@ -15,6 +15,55 @@
     </a>
 </div>
 
+@if($errors->any())
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+<div class="card p-4 mb-4">
+    <form action="{{ route('services.index') }}" method="GET">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Cari Layanan</label>
+                <input type="text" name="search" class="form-control"
+                       placeholder="Nama layanan..." value="{{ request('search') }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Harga Min (Rp)</label>
+                <input type="number" name="min_price" class="form-control"
+                       min="0" placeholder="0" value="{{ request('min_price') }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Harga Maks (Rp)</label>
+                <input type="number" name="max_price" class="form-control"
+                       min="0" placeholder="200000" value="{{ request('max_price') }}">
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Urutkan</label>
+                <select name="sort" class="form-select">
+                    <option value="terbaru" {{ request('sort', 'terbaru') == 'terbaru' ? 'selected' : '' }}>Terbaru</option>
+                    <option value="termahal" {{ request('sort') == 'termahal' ? 'selected' : '' }}>Tarif Termahal</option>
+                    <option value="termurah" {{ request('sort') == 'termurah' ? 'selected' : '' }}>Tarif Termurah</option>
+                    <option value="nama_az" {{ request('sort') == 'nama_az' ? 'selected' : '' }}>Nama A–Z</option>
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-army">Terapkan</button>
+                <a href="{{ route('services.index') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+</div>
+
 <div class="card p-3">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -76,7 +125,9 @@
                 @empty
                     <tr>
                         <td colspan="5" class="text-center text-muted py-4">
-                            Belum ada data layanan.
+                            {{ request()->hasAny(['search', 'min_price', 'max_price'])
+                                ? 'Tidak ada layanan yang sesuai dengan filter.'
+                                : 'Belum ada data layanan.' }}
                         </td>
                     </tr>
                 @endforelse
