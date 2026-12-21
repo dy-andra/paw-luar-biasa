@@ -10,12 +10,22 @@
 </div>
 
 <div class="card p-4">
+    @if ($errors->any())
+        <div class="alert alert-danger small">
+            <ul class="mb-0 ps-3">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form action="{{ route('employees.store') }}" method="POST">
         @csrf
 
         <div class="mb-3">
-            <label class="form-label fw-semibold">Nama Lengkap</label>
-            <input type="text" name="name"
+            <label for="name" class="form-label fw-semibold">Nama Lengkap</label>
+            <input type="text" id="name" name="name" maxlength="100"
                    class="form-control @error('name') is-invalid @enderror"
                    value="{{ old('name') }}"
                    placeholder="Masukkan nama karyawan" required>
@@ -25,8 +35,8 @@
         </div>
 
         <div class="mb-3">
-            <label class="form-label fw-semibold">Email</label>
-            <input type="email" name="email"
+            <label for="email" class="form-label fw-semibold">Email</label>
+            <input type="email" id="email" name="email" maxlength="255"
                    class="form-control @error('email') is-invalid @enderror"
                    value="{{ old('email') }}"
                    placeholder="nama@email.com" required>

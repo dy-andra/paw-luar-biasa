@@ -15,16 +15,24 @@
     </a>
 </div>
 
+@if(session('success'))
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
+@endif
+
 @if(session('temporary_password'))
     <div class="alert alert-success">
         <h6 class="fw-bold">Karyawan berhasil ditambahkan!</h6>
         <p class="mb-1">Password awal untuk {{ session('employee_name') }}:</p>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <code class="fs-5">{{ session('temporary_password') }}</code>
+            <code id="temp-password-code" class="fs-5">{{ session('temporary_password') }}</code>
             <button type="button" class="btn btn-sm btn-outline-success"
-                onclick="navigator.clipboard.writeText(@js(session('temporary_password')))">
+                    onclick="copyTempPassword()">
                 Salin Password
             </button>
+            <span id="copy-status" class="small text-success"></span>
         </div>
         <small class="d-block mt-2">
             Simpan dan berikan password ini kepada karyawan. Password hanya ditampilkan sekali.
@@ -126,5 +134,38 @@
         </table>
     </div>
 </div>
+
+@if(session('temporary_password'))
+<script>
+function copyTempPassword() {
+    const text = @js(session('temporary_password'));
+    const statusEl = document.getElementById('copy-status');
+
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+            if (statusEl) statusEl.textContent = 'Tersalin!';
+        }).catch(() => fallbackCopy(text, statusEl));
+    } else {
+        fallbackCopy(text, statusEl);
+    }
+}
+
+function fallbackCopy(text, statusEl) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+        document.execCommand('copy');
+        if (statusEl) statusEl.textContent = 'Tersalin!';
+    } catch (e) {
+        if (statusEl) statusEl.textContent = 'Salin manual.';
+    }
+    document.body.removeChild(textarea);
+}
+</script>
+@endif
 
 @endsection
