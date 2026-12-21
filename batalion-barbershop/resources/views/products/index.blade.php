@@ -14,6 +14,22 @@
         + Tambah Produk
     </a>
 </div>
+<form method="GET" action="{{ route('products.index') }}" class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="text"
+               name="search"
+               value="{{ request('search') }}"
+               class="form-control"
+               placeholder="Cari nama produk...">
+    </div>
+
+    <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">Cari</button>
+        @if(request()->filled('search'))
+            <a href="{{ route('products.index') }}" class="btn btn-outline-secondary">Reset</a>
+        @endif
+    </div>
+</form>
 
 <div class="card p-3">
     <div class="table-responsive">
