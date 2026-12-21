@@ -23,9 +23,26 @@
                placeholder="Cari nama produk...">
     </div>
 
+    <div class="col-md-3">
+        <select name="stock_status" class="form-select">
+            <option value="">Semua Stok</option>
+            <option value="available" @selected(request('stock_status') === 'available')>Tersedia</option>
+            <option value="low" @selected(request('stock_status') === 'low')>Stok Menipis</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <select name="sort" class="form-select">
+            <option value="">Urutkan (Terbaru)</option>
+            <option value="price_desc" @selected(request('sort') === 'price_desc')>Harga Termahal</option>
+            <option value="price_asc" @selected(request('sort') === 'price_asc')>Harga Termurah</option>
+            <option value="name_asc" @selected(request('sort') === 'name_asc')>Nama A–Z</option>
+        </select>
+    </div>
+
     <div class="col-md-2 d-flex gap-2">
-        <button type="submit" class="btn btn-primary w-100">Cari</button>
-        @if(request()->filled('search'))
+        <button type="submit" class="btn btn-primary w-100">Terapkan</button>
+        @if(request()->hasAny(['search', 'stock_status', 'sort']))
             <a href="{{ route('products.index') }}" class="btn btn-outline-secondary">Reset</a>
         @endif
     </div>
