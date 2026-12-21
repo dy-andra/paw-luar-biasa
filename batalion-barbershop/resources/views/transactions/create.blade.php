@@ -9,7 +9,7 @@
     <p class="page-subtitle">Masukkan layanan dan produk yang dibeli pelanggan.</p>
 </div>
 
-<form action="{{ route('transactions.store') }}" method="POST">
+<form action="{{ route('transactions.store') }}" method="POST" id="transaction-form">
     @csrf
 
     @if(auth()->user()->role === 'owner')
@@ -87,9 +87,23 @@
 @endsection
 
 @push('scripts')
+@php
+    $productStockMap = $products->mapWithKeys(function ($product) {
+        return [
+            $product->id => [
+                'name' => $product->product_name,
+                'stock' => (int) $product->stock,
+            ],
+        ];
+    });
+@endphp
 <script>
     let serviceIndex = 0;
     let productIndex = 0;
+
+    const productStockData = @json($productStockMap);
+    const oldServices = @json(old('services', []));
+    const oldProducts = @json(old('products', []));
 
     const serviceOptions = `
         <option value="">-- Pilih Layanan --</option>
@@ -103,13 +117,13 @@
     const productOptions = `
         <option value="">-- Pilih Produk --</option>
         @foreach($products as $product)
-            <option value="{{ $product->id }}">
+            <option value="{{ $product->id }}" data-stock="{{ (int) $product->stock }}">
                 {{ $product->product_name }} - Rp {{ number_format($product->price, 0, ',', '.') }} (Stok: {{ $product->stock }})
             </option>
         @endforeach
     `;
 
-    document.getElementById('add-service').addEventListener('click', function () {
+    function appendServiceRow(selectedId = '', quantity = 1) {
         const container = document.getElementById('service-container');
         const index = serviceIndex++;
 
@@ -124,7 +138,7 @@
                 <div class="col-md-3">
                     <label class="form-label">Jumlah</label>
                     <input type="number" name="services[${index}][quantity]"
-                           class="form-control" min="1" value="1">
+                           class="form-control" min="1" value="${quantity}">
                 </div>
                 <div class="col-md-2">
                     <button type="button" class="btn btn-outline-danger w-100 remove-row">
@@ -133,9 +147,14 @@
                 </div>
             </div>
         `);
-    });
 
-    document.getElementById('add-product').addEventListener('click', function () {
+        if (selectedId !== '') {
+            const selectEl = container.querySelector(`select[name="services[${index}][service_id]"]`);
+            if (selectEl) selectEl.value = String(selectedId);
+        }
+    }
+
+    function appendProductRow(selectedId = '', quantity = 1) {
         const container = document.getElementById('product-container');
         const index = productIndex++;
 
@@ -143,14 +162,15 @@
             <div class="row g-2 align-items-end mb-3 product-row">
                 <div class="col-md-7">
                     <label class="form-label">Pilih Produk</label>
-                    <select name="products[${index}][product_id]" class="form-select">
+                    <select name="products[${index}][product_id]" class="form-select product-select">
                         ${productOptions}
                     </select>
+                    <small class="text-muted stock-info"></small>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Jumlah</label>
                     <input type="number" name="products[${index}][quantity]"
-                           class="form-control" min="1" value="1">
+                           class="form-control product-qty" min="1" value="${quantity}">
                 </div>
                 <div class="col-md-2">
                     <button type="button" class="btn btn-outline-danger w-100 remove-row">
@@ -159,6 +179,31 @@
                 </div>
             </div>
         `);
+
+        const row = container.lastElementChild;
+        const selectEl = row.querySelector('.product-select');
+        const qtyEl = row.querySelector('.product-qty');
+        const infoEl = row.querySelector('.stock-info');
+
+        if (selectedId !== '') {
+            selectEl.value = String(selectedId);
+        }
+
+        const chosen = productStockData[selectEl.value];
+        if (chosen) {
+            infoEl.textContent = `Stok tersedia: ${chosen.stock}`;
+            if (chosen.stock > 0) {
+                qtyEl.setAttribute('max', chosen.stock);
+            }
+        }
+    }
+
+    document.getElementById('add-service').addEventListener('click', function () {
+        appendServiceRow();
+    });
+
+    document.getElementById('add-product').addEventListener('click', function () {
+        appendProductRow();
     });
 
     document.addEventListener('click', function (event) {
@@ -166,5 +211,17 @@
             event.target.closest('.service-row, .product-row').remove();
         }
     });
+
+    if (Array.isArray(oldServices)) {
+        oldServices.forEach((item) => {
+            appendServiceRow(item.service_id ?? '', item.quantity ?? 1);
+        });
+    }
+
+    if (Array.isArray(oldProducts)) {
+        oldProducts.forEach((item) => {
+            appendProductRow(item.product_id ?? '', item.quantity ?? 1);
+        });
+    }
 </script>
 @endpush
