@@ -22,19 +22,23 @@ class DashboardController extends Controller
             $period = 'today';
         }
 
-        $revenueQuery = Transaction::where('status', 'selesai');
+        $startDate = match ($period) {
+            'today' => now()->startOfDay(),
+            'week' => now()->startOfWeek(),
+            'month' => now()->startOfMonth(),
+        };
 
-        if ($period === 'today') {
-            $revenueQuery->whereDate('transaction_date', $today);
-        } elseif ($period === 'week') {
-            $revenueQuery->whereBetween('transaction_date', [
-                now()->startOfWeek()->toDateString(),
-                now()->endOfWeek()->toDateString(),
-            ]);
-        } elseif ($period === 'month') {
-            $revenueQuery->whereMonth('transaction_date', now()->month)
-                ->whereYear('transaction_date', now()->year);
-        }
+        $endDate = match ($period) {
+            'today' => now()->endOfDay(),
+            'week' => now()->endOfWeek(),
+            'month' => now()->endOfMonth(),
+        };
+
+        $revenueQuery = Transaction::where('status', 'selesai')
+            ->whereBetween('transaction_date', [$startDate, $endDate]);
+
+        $completedTransactionsQuery = Transaction::where('status', 'selesai')
+            ->whereBetween('transaction_date', [$startDate, $endDate]);
 
         $recentTransactionsQuery = Transaction::with(['capster', 'createdBy'])
             ->latest();
@@ -46,10 +50,11 @@ class DashboardController extends Controller
             ->where('status', 'selesai');
 
         if ($user->role === 'capster') {
+            $revenueQuery->where('capster_id', $user->id);
+            $completedTransactionsQuery->where('capster_id', $user->id);
             $recentTransactionsQuery->where('capster_id', $user->id);
             $todayTransactionsQuery->where('capster_id', $user->id);
             $todayRevenueQuery->where('capster_id', $user->id);
-            $revenueQuery->where('capster_id', $user->id);
         }
 
         $data = [
@@ -57,6 +62,7 @@ class DashboardController extends Controller
             'todayRevenue' => $todayRevenueQuery->sum('total'),
             'selectedPeriod' => $period,
             'periodRevenue' => $revenueQuery->sum('total'),
+            'periodCompletedTransactions' => $completedTransactionsQuery->count(),
             'recentTransactions' => $recentTransactionsQuery->take(5)->get(),
         ];
 
@@ -83,10 +89,7 @@ class DashboardController extends Controller
             ->whereYear('created_at', now()->year)
             ->sum('amount');
 
-        $data['myCompletedServices'] = Transaction::where('capster_id', $user->id)
-            ->where('status', 'selesai')
-            ->whereDate('transaction_date', $today)
-            ->count();
+        $data['myCompletedServices'] = $data['periodCompletedTransactions'];
 
         return view('dashboard.capster', $data);
     }
