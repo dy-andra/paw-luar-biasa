@@ -99,7 +99,85 @@ $formatTransactionDetail = static function (Transaction $transaction) use ($form
     ]);
 };
 
-Route::middleware(['web', 'tab.auth'])->group(function () use ($formatTransactionSummary, $formatTransactionDetail) {
+// Logika data dan response Dashboard Summary
+$buildDashboardSummary = static function (Request $request): array {
+    $user = Auth::user();
+    $today = now()->toDateString();
+
+    $period = $request->query('period', 'today');
+
+    if (!in_array($period, ['today', 'week', 'month'], true)) {
+        $period = 'today';
+    }
+
+    $startDate = match ($period) {
+        'today' => now()->startOfDay(),
+        'week' => now()->startOfWeek(),
+        'month' => now()->startOfMonth(),
+    };
+
+    $endDate = match ($period) {
+        'today' => now()->endOfDay(),
+        'week' => now()->endOfWeek(),
+        'month' => now()->endOfMonth(),
+    };
+
+    $todayTransactionsQuery = Transaction::whereDate('transaction_date', $today)
+        ->where('status', '!=', 'dibatalkan');
+
+    $todayRevenueQuery = Transaction::whereDate('transaction_date', $today)
+        ->where('status', 'selesai');
+
+    $periodRevenueQuery = Transaction::where('status', 'selesai')
+        ->whereBetween('transaction_date', [$startDate, $endDate]);
+
+    $completedTransactionsQuery = Transaction::where('status', 'selesai')
+        ->whereBetween('transaction_date', [$startDate, $endDate]);
+
+    if ($user->role === 'capster') {
+        $todayTransactionsQuery->where('capster_id', $user->id);
+        $todayRevenueQuery->where('capster_id', $user->id);
+        $periodRevenueQuery->where('capster_id', $user->id);
+        $completedTransactionsQuery->where('capster_id', $user->id);
+    }
+
+    $summary = [
+        'role' => $user->role,
+        'period' => $period,
+        'today_transactions' => $todayTransactionsQuery->count(),
+        'today_revenue' => $todayRevenueQuery->sum('total'),
+        'period_revenue' => $periodRevenueQuery->sum('total'),
+        'period_completed_transactions' => $completedTransactionsQuery->count(),
+    ];
+
+    if ($user->role === 'owner') {
+        $summary['total_services'] = Service::where('is_active', true)->count();
+
+        $summary['total_products'] = Product::where('is_active', true)->count();
+
+        $summary['low_stock_products'] = Product::whereColumn(
+            'stock',
+            '<=',
+            'minimum_stock'
+        )->where('is_active', true)->count();
+
+        $summary['total_employees'] = User::where('role', 'capster')
+            ->where('is_active', true)
+            ->count();
+    } else {
+        $summary['my_commissions'] = Commission::where('capster_id', $user->id)
+            ->whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->sum('amount');
+    }
+
+    return $summary;
+};
+
+Route::middleware(['web', 'tab.auth'])->group(function () use (
+    $formatTransactionSummary,
+    $formatTransactionDetail
+) {
     Route::get('/transactions', function (Request $request) use ($formatTransactionSummary) {
         $query = Transaction::with([
             'capster:id,name',
