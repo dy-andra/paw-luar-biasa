@@ -14,9 +14,23 @@ class ProductController extends Controller
     }
 
     // Menampilkan daftar produk
-    public function index()
+
+    public function index(Request $request)
     {
-        $products = Product::latest()->get();
+        $query = Product::query();
+
+        // Filter stok (Langkah 1 - Commit 1)
+        if ($request->filled('stock_status')) {
+            if ($request->stock_status === 'low') {
+                $query->where('is_active', true)
+                    ->whereColumn('stock', '<=', 'minimum_stock');
+            } elseif ($request->stock_status === 'available') {
+                $query->where('is_active', true)
+                    ->where('stock', '>', 0);
+            }
+        }
+
+        $products = $query->latest()->get();
 
         return view('products.index', compact('products'));
     }
