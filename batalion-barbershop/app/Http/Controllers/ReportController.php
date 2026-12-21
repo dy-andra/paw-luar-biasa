@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
-        // Menampilkan laporan transaksi
+    // Menampilkan laporan transaksi
     public function index(Request $request)
     {
         [$startDate, $endDate] = $this->resolveDates($request);
@@ -55,7 +55,7 @@ class ReportController extends Controller
         ));
     }
 
-        // Mengekspor laporan transaksi ke Excel dengan garis tabel otomatis
+    // Mengekspor laporan transaksi ke Excel dengan garis tabel otomatis
     public function exportCsv(Request $request): StreamedResponse
     {
         [$startDate, $endDate] = $this->resolveDates($request);
@@ -74,13 +74,14 @@ class ReportController extends Controller
 
         $filename = 'laporan-transaksi-' . now()->format('Y-m-d') . '.xls';
 
-        return response()->streamDownload(function () use ($transactions) {
-            // Style CSS agar tabel otomatis memiliki border/garis kotak
+        return response()->streamDownload(function () use ($transactions, $startDate, $endDate) {
             echo '<style>
                     table { border-collapse: collapse; width: 100%; }
                     th, td { border: 1px solid #000000; padding: 8px; text-align: left; }
                     th { background-color: #f2f2f2; font-weight: bold; }
                 </style>';
+
+            echo '<p><strong>Laporan Penjualan</strong> (Periode: ' . e($startDate) . ' s/d ' . e($endDate) . ')</p>';
 
             echo '<table>
                     <thead>
@@ -97,25 +98,27 @@ class ReportController extends Controller
                     <tbody>';
 
             foreach ($transactions as $transaction) {
+                $formattedDate = optional($transaction->transaction_date)->format('d-m-Y H:i') ?? '-';
+
                 echo '<tr>
-                        <td>' . $transaction->invoice_number . '</td>
-                        <td>' . $transaction->transaction_date->format('d-m-Y H:i') . '</td>
-                        <td>' . ($transaction->capster->name ?? '-') . '</td>
-                        <td>' . ($transaction->createdBy->name ?? '-') . '</td>
-                        <td>' . strtoupper($transaction->payment_method ?? '-') . '</td>
-                        <td>' . $transaction->total . '</td>
-                        <td>' . ucfirst($transaction->status) . '</td>
+                        <td>' . e($transaction->invoice_number ?? '-') . '</td>
+                        <td>' . e($formattedDate) . '</td>
+                        <td>' . e($transaction->capster->name ?? '-') . '</td>
+                        <td>' . e($transaction->createdBy->name ?? '-') . '</td>
+                        <td>' . e(strtoupper($transaction->payment_method ?? '-')) . '</td>
+                        <td>' . e((int) ($transaction->total ?? 0)) . '</td>
+                        <td>' . e(ucfirst($transaction->status ?? '-')) . '</td>
                     </tr>';
             }
 
             echo '</tbody>
                 </table>';
         }, $filename, [
-            'Content-Type' => 'application/vnd.ms-excel',
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
     }
 
-        // Kalau tanggal kosong, default ke hari ini
+    // Kalau tanggal kosong, default ke hari ini
     private function resolveDates(Request $request): array
     {
         $validated = $request->validate([
@@ -130,7 +133,7 @@ class ReportController extends Controller
             $validated['end_date'] ?? $today,
         ];
     }
-        
+
     // Menampilkan laporan stok
     public function stock(Request $request)
     {
@@ -169,12 +172,14 @@ class ReportController extends Controller
 
         $filename = 'laporan-stok-' . now()->format('Y-m-d') . '.xls';
 
-        return response()->streamDownload(function () use ($movements) {
+        return response()->streamDownload(function () use ($movements, $startDate, $endDate) {
             echo '<style>
                     table { border-collapse: collapse; width: 100%; }
                     th, td { border: 1px solid #000000; padding: 8px; text-align: left; }
                     th { background-color: #f2f2f2; font-weight: bold; }
                 </style>';
+
+            echo '<p><strong>Laporan Stok</strong> (Periode: ' . e($startDate) . ' s/d ' . e($endDate) . ')</p>';
 
             echo '<table>
                     <thead>
@@ -190,11 +195,13 @@ class ReportController extends Controller
                     <tbody>';
 
             foreach ($movements as $movement) {
+                $formattedDate = optional($movement->movement_date)->format('d-m-Y H:i') ?? '-';
+
                 echo '<tr>
-                        <td>' . $movement->movement_date->format('d-m-Y H:i') . '</td>
+                        <td>' . e($formattedDate) . '</td>
                         <td>' . e($movement->product->product_name ?? '-') . '</td>
-                        <td>' . ($movement->movement_type === 'in' ? 'Masuk' : 'Keluar') . '</td>
-                        <td>' . $movement->quantity . '</td>
+                        <td>' . e($movement->movement_type === 'in' ? 'Masuk' : 'Keluar') . '</td>
+                        <td>' . e((int) ($movement->quantity ?? 0)) . '</td>
                         <td>' . e($movement->createdBy->name ?? '-') . '</td>
                         <td>' . e($movement->notes ?? '-') . '</td>
                     </tr>';
@@ -203,7 +210,7 @@ class ReportController extends Controller
             echo '</tbody>
                 </table>';
         }, $filename, [
-            'Content-Type' => 'application/vnd.ms-excel',
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
     }
 }
