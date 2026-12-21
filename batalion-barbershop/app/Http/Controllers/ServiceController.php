@@ -13,13 +13,47 @@ class ServiceController extends Controller
         return view('services.create');
     }
     
-    // Menampilkan semua layanan
-    public function index()
-    {
-        $services = Service::latest()->get();
+   // Menampilkan semua layanan (dengan search, filter harga, dan sorting)
+public function index(Request $request)
+{
+    $validated = $request->validate([
+        'search' => ['nullable', 'string', 'max:100'],
+        'min_price' => ['nullable', 'numeric', 'min:0'],
+        'max_price' => ['nullable', 'numeric', 'min:' . (float) $request->input('min_price', 0)],
+        'sort' => ['nullable', Rule::in(['terbaru', 'termahal', 'termurah', 'nama_az'])],
+    ], [
+        'min_price.numeric' => 'Harga minimum harus berupa angka.',
+        'min_price.min' => 'Harga minimum tidak boleh kurang dari 0.',
+        'max_price.numeric' => 'Harga maksimum harus berupa angka.',
+        'max_price.min' => 'Harga maksimum tidak boleh lebih kecil dari harga minimum.',
+        'sort.in' => 'Pilihan urutan tidak valid.',
+    ]);
 
-        return view('services.index', compact('services'));
+    $query = Service::query();
+
+    if (!empty($validated['search'])) {
+        $query->where('service_name', 'like', '%' . $validated['search'] . '%');
     }
+
+    if (isset($validated['min_price'])) {
+        $query->where('price', '>=', $validated['min_price']);
+    }
+
+    if (isset($validated['max_price'])) {
+        $query->where('price', '<=', $validated['max_price']);
+    }
+
+    match ($validated['sort'] ?? 'terbaru') {
+        'termahal' => $query->orderByDesc('price'),
+        'termurah' => $query->orderBy('price'),
+        'nama_az' => $query->orderBy('service_name'),
+        default => $query->latest(),
+    };
+
+    $services = $query->get();
+
+    return view('services.index', compact('services'));
+}
 
     // Menyimpan layanan baru
     public function store(Request $request)
