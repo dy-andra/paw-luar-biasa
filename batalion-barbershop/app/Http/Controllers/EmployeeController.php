@@ -54,6 +54,12 @@ class EmployeeController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'name.max' => 'Nama maksimal 100 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
         ]);
 
         $temporaryPassword = Str::random(10);
@@ -102,6 +108,14 @@ class EmployeeController extends Controller
                 Rule::unique('users', 'email')->ignore($employee->id),
             ],
             'is_active' => ['required', 'boolean'],
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'name.max' => 'Nama maksimal 100 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'is_active.required' => 'Status akun wajib dipilih.',
+            'is_active.boolean' => 'Format status akun tidak valid.',
         ]);
 
         $employee->update($validated);
