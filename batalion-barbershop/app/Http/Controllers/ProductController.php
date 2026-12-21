@@ -19,6 +19,11 @@ class ProductController extends Controller
     {
         $query = Product::query();
 
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where('product_name', 'like', "%{$search}%");
+        }
+
         // Filter stok (Langkah 1 - Commit 1)
         if ($request->filled('stock_status')) {
             if ($request->stock_status === 'low') {
