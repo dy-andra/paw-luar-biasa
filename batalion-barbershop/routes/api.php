@@ -176,8 +176,14 @@ $buildDashboardSummary = static function (Request $request): array {
 
 Route::middleware(['web', 'tab.auth'])->group(function () use (
     $formatTransactionSummary,
-    $formatTransactionDetail
+    $formatTransactionDetail,
+    $buildDashboardSummary
 ) {
+    Route::get('/dashboard-summary', function (Request $request) use ($buildDashboardSummary) {
+    return response()->json([
+        'data' => $buildDashboardSummary($request),
+    ]);
+});
     Route::get('/transactions', function (Request $request) use ($formatTransactionSummary) {
         $query = Transaction::with([
             'capster:id,name',
