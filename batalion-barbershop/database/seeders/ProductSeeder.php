@@ -15,35 +15,39 @@ class ProductSeeder extends Seeder
                 'description' => 'Produk styling rambut.',
                 'price' => 35000,
                 'stock' => 12,
+                'minimum_stock' => 5,
+                'is_active' => true,
             ],
             [
                 'product_name' => 'Hair Tonic',
                 'description' => 'Produk perawatan kulit kepala dan rambut.',
                 'price' => 45000,
-                'stock' => 8,
+                'stock' => 3,
+                'minimum_stock' => 6,
+                'is_active' => true,
             ],
             [
                 'product_name' => 'Vitamin Rambut',
                 'description' => 'Produk perawatan rambut.',
                 'price' => 25000,
-                'stock' => 10,
+                'stock' => 5,
+                'minimum_stock' => 5,
+                'is_active' => true,
             ],
             [
                 'product_name' => 'Minuman',
                 'description' => 'Minuman kemasan yang dijual di barbershop.',
                 'price' => 5000,
-                'stock' => 24,
+                'stock' => 0,
+                'minimum_stock' => 5,
+                'is_active' => false,
             ],
         ];
 
         foreach ($products as $product) {
             Product::updateOrCreate(
                 ['product_name' => $product['product_name']],
-                [
-                    ...$product,
-                    'minimum_stock' => 5,
-                    'is_active' => true,
-                ]
+                $product
             );
         }
     }
