@@ -51,11 +51,11 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_name' => ['required', 'string', 'max:100', 'unique:products,product_name'],
-            'description' => ['nullable', 'string'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'minimum_stock' => ['required', 'integer', 'min:0'],
+            'product_name' => ['required', 'string', 'max:100', Rule::unique('products', 'product_name')],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'minimum_stock' => ['required', 'integer', 'min:0', 'lte:stock'],
             'is_active' => ['required', 'boolean'],
         ]);
 
@@ -78,14 +78,20 @@ class ProductController extends Controller
     }
 
     // Memperbarui produk  
-    public function update(Request $request, Product $product)
+   public function update(Request $request, Product $product)
     {
         $validated = $request->validate([
-            'product_name' => 'required|string|max:100|unique:products,product_name,' . $product->id,
-            'description' => 'nullable|string',
-            'price' => 'required|numeric|min:0',
-            'minimum_stock' => 'required|integer|min:0',
-            'is_active' => 'required|boolean',
+            'product_name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('products', 'product_name')->ignore($product->id),
+            ],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'stock' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000'],
+            'minimum_stock' => ['required', 'integer', 'min:0', 'lte:stock'],
+            'is_active' => ['required', 'boolean'],
         ]);
 
         $product->update($validated);
