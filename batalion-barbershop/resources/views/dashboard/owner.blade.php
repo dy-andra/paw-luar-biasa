@@ -20,9 +20,26 @@
 
     <div class="col-md-6 col-xl-3">
         <div class="card p-3 h-100">
-            <p class="text-muted small mb-2">Pendapatan Hari Ini</p>
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <p class="text-muted small mb-0">Ringkasan Pendapatan</p>
+
+                <form action="{{ route('dashboard') }}" method="GET">
+                    <select name="period" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="today" {{ $selectedPeriod === 'today' ? 'selected' : '' }}>
+                            Hari Ini
+                        </option>
+                        <option value="week" {{ $selectedPeriod === 'week' ? 'selected' : '' }}>
+                            Minggu Ini
+                        </option>
+                        <option value="month" {{ $selectedPeriod === 'month' ? 'selected' : '' }}>
+                            Bulan Ini
+                        </option>
+                    </select>
+                </form>
+            </div>
+
             <h3 class="fw-bold">
-                Rp {{ number_format($todayRevenue, 0, ',', '.') }}
+                Rp {{ number_format($periodRevenue, 0, ',', '.') }}
             </h3>
         </div>
     </div>
