@@ -4,10 +4,10 @@ use App\Models\Commission;
 use App\Models\Product;
 use App\Models\Service;
 use App\Models\Transaction;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-
 
 Route::get('/products', function (Request $request) {
     $query = Product::query();
@@ -35,7 +35,6 @@ Route::get('/products/{product}', function (Product $product) {
     ]);
 });
 
-
 Route::get('/services', function () {
     $services = Service::where('is_active', true)
         ->orderBy('service_name')
@@ -43,7 +42,6 @@ Route::get('/services', function () {
 
     return response()->json(['data' => $services]);
 });
-
 
 Route::middleware(['web', 'auth'])->get('/commissions', function () {
     $query = Commission::with([
@@ -68,7 +66,6 @@ Route::middleware(['web', 'auth'])->get('/commissions', function () {
 
     return response()->json(['data' => $data]);
 });
-
 
 $formatTransactionSummary = static function (Transaction $transaction): array {
     return [
@@ -101,7 +98,6 @@ $formatTransactionDetail = static function (Transaction $transaction) use ($form
         ]),
     ]);
 };
-
 
 Route::middleware(['web', 'auth'])->group(function () use ($formatTransactionSummary, $formatTransactionDetail) {
     Route::get('/transactions', function (Request $request) use ($formatTransactionSummary) {
@@ -186,5 +182,49 @@ Route::middleware(['web', 'auth'])->group(function () use ($formatTransactionSum
         return response()->json([
             'data' => $formatTransactionDetail($transaction),
         ]);
+    });
+
+    Route::get('/employees', function (Request $request) {
+        if (Auth::user()->role !== 'owner') {
+            return response()->json([
+                'message' => 'Kamu tidak memiliki akses ke data karyawan.',
+            ], 403);
+        }
+
+        $query = User::query()->select(['id', 'name', 'email', 'role', 'created_at']);
+
+        if ($request->filled('role') && in_array($request->role, ['owner', 'capster'], true)) {
+            $query->where('role', $request->role);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%');
+            });
+        }
+
+        $employees = $query->orderBy('name')->get();
+
+        return response()->json(['data' => $employees]);
+    });
+
+    Route::get('/employees/{id}', function (int $id) {
+        if (Auth::user()->role !== 'owner' && Auth::id() !== $id) {
+            return response()->json([
+                'message' => 'Kamu tidak memiliki akses ke data karyawan ini.',
+            ], 403);
+        }
+
+        $employee = User::select(['id', 'name', 'email', 'role', 'created_at'])->find($id);
+
+        if (!$employee) {
+            return response()->json([
+                'message' => 'Karyawan tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json(['data' => $employee]);
     });
 });
