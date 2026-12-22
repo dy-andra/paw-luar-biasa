@@ -27,6 +27,6 @@ class Commission extends Model
 
     public function capster(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'capster_id');
+        return $this->belongsTo(User::class, 'capster_id')->withTrashed();
     }
 }

@@ -37,7 +37,7 @@ class TabAuthMiddleware
             abort(401, 'Akun tidak aktif atau tidak ditemukan.');
         }
 
-        Cache::put($cacheKey, $user->id, now()->addDays(30));
+        Cache::put($cacheKey, $user->id, now()->addDays(12));
 
         Auth::setUser($user);
 

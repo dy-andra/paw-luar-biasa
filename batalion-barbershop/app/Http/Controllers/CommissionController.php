@@ -95,7 +95,7 @@ class CommissionController extends Controller
 
         // Daftar capster yang punya komisi (untuk dropdown filter Owner)
         $capsters = $user->role === 'owner'
-            ? User::whereIn('id', Commission::select('capster_id'))->orderBy('name')->get()
+            ? User::withTrashed()->whereIn('id', Commission::select('capster_id'))->orderBy('name')->get()
             : collect();
 
         return view('commissions.index', compact('commissions', 'capsters', 'totalAmount'));

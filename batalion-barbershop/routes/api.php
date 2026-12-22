@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/products', function (Request $request) {
+Route::middleware(['web', 'tab.auth'])->get('/products/{product}', function (Product $product) {
     $query = Product::query();
 
     if ($request->filled('search')) {
@@ -29,13 +29,13 @@ Route::get('/products', function (Request $request) {
     ]);
 });
 
-Route::get('/products/{product}', function (Product $product) {
+Route::middleware(['web', 'tab.auth'])->get('/products/{product}', function (Product $product) {
     return response()->json([
         'data' => $product,
     ]);
 });
 
-Route::get('/services', function () {
+Route::middleware(['web', 'tab.auth'])->get('/services', function (){
     $services = Service::where('is_active', true)
         ->orderBy('service_name')
         ->get(['id', 'service_name', 'description', 'price']);

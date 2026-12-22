@@ -28,12 +28,12 @@ class Transaction extends Model
 
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();   // createdBy()
     }
 
     public function capster(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'capster_id');
+        return $this->belongsTo(User::class, 'capster_id')->withTrashed();   // capster()
     }
 
     public function transactionServices(): HasMany

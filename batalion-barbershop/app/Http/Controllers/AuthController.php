@@ -36,7 +36,7 @@ class AuthController extends Controller
         Cache::put(
             'tab_auth:' . $credentials['tab_token'],
             $user->id,
-            now()->addDays(30)
+            now()->addDays(12)
         );
 
         return redirect()->route('dashboard', [

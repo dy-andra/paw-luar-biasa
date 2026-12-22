@@ -13,6 +13,7 @@ class StockMovement extends Model
         'created_by',
         'movement_type',
         'quantity',
+        'price',
         'movement_date',
         'notes',
     ];
@@ -21,6 +22,7 @@ class StockMovement extends Model
     {
         return [
             'quantity' => 'integer',
+            'price' => 'decimal:2',
             'movement_date' => 'datetime',
         ];
     }
@@ -37,6 +39,6 @@ class StockMovement extends Model
 
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 }
